@@ -5,27 +5,33 @@ Spectator mode and receive a `/register` (new accounts) or `/login` (existing ac
 commands are blocked until the player authenticates.
 
 This repository contains the source code decompiled (CFR) from the original `RaLP-Forge-1.20-0.0.1.jar`
-and ported from **Forge 1.20.1** to **NeoForge 1.21.1** (`neoforge/`, Mojang mappings) and to
-**Fabric 1.21.1** (repository root, Yarn mappings). Both loaders are maintained side by side.
+and ported from **Forge 1.20.1** to **NeoForge 1.21.1** (`neoforge/`, Mojang mappings),
+**Fabric 1.21.1** (repository root, Yarn mappings) and **NeoForge 26.1.2** (`neoforge-26.1.2/`,
+Mojang mappings). All three are maintained side by side.
 
 ## Downloads / build
 
-Both loader builds are produced automatically by [GitHub Actions](.github/workflows/build.yml) on every
-push to `main`. Grab the artifacts from the latest run, or build them yourself (Java 21 required):
+All loader builds are produced automatically by [GitHub Actions](.github/workflows/build.yml) on every
+push to `main`. Grab the artifacts from the latest run, or build them yourself:
 
-| Loader | Target | Gradle project | Output |
-| --- | --- | --- | --- |
-| NeoForge | 21.1.251 (MC 1.21.1) | `neoforge/` | `neoforge/build/libs/RaLP-NeoForge-1.21.1-<version>.jar` |
-| Fabric | 1.21.1 | repository root | `build/libs/RaLP-Fabric-1.21.1-<version>.jar` |
+| Loader | Target | Gradle project | Output | JDK |
+| --- | --- | --- | --- | --- |
+| NeoForge | 26.1.2.130 (MC 26.1.2) | `neoforge-26.1.2/` | `neoforge-26.1.2/build/libs/RaLP-NeoForge-26.1.2-<version>.jar` | 25 |
+| NeoForge | 21.1.251 (MC 1.21.1) | `neoforge/` | `neoforge/build/libs/RaLP-NeoForge-1.21.1-<version>.jar` | 21 |
+| Fabric | 1.21.1 | repository root | `build/libs/RaLP-Fabric-1.21.1-<version>.jar` | 21 |
 
 ```
-./gradlew build              # Fabric
-./gradlew -p neoforge build  # NeoForge
+./gradlew build                          # Fabric
+./gradlew -p neoforge build              # NeoForge 1.21.1
+./neoforge-26.1.2/gradlew -p neoforge-26.1.2 build   # NeoForge 26.1.2
 ```
 
 Runtime requirements: Fabric Loader `0.16.14+`, Fabric API `0.116.17+1.21.1`. The
 [Fabric Permissions API](https://github.com/FabricMC/fabric-permissions-api) (`0.3.1`) is bundled
 inside the jar, so it does not need to be installed separately.
+
+The NeoForge 26.1.2 build is server-side only and requires no permissions plugin: op-only commands are
+gated by the vanilla command permission level.
 
 ## Fixed in 0.0.3 - players stuck in mid-air after login
 
@@ -54,13 +60,13 @@ Fabric build.
 | `/register <password> <repeat>` | everyone | Register a new account and log in |
 | `/login <password>` | everyone | Log in to an existing account |
 | `/changepassword <old> <new> <repeat>` | everyone | Change your password (logs you out) |
-| `/unreg <player>` | op (level 4) | Delete a player's account |
-| `/ralp` / `/ralp help` | op (level 4) | Show help |
-| `/ralp set max-attempts <N>` | op (level 4) | Max login attempts before blocking |
-| `/ralp set block-time <sec>` | op (level 4) | Block duration after failed logins |
-| `/ralp set min-length <N>` | op (level 4) | Minimum password length |
-| `/ralp set language <lang>` | op (level 4) | Message language (`en ru de es fr pt tr it ko ja zh pl`) |
-| `/ralp reload` | op (level 4) | Reload config from `config/ralp/config.json` |
+| `/unreg <player>` | admin | Delete a player's account |
+| `/ralp` / `/ralp help` | admin | Show help |
+| `/ralp set max-attempts <N>` | admin | Max login attempts before blocking |
+| `/ralp set block-time <sec>` | admin | Block duration after failed logins |
+| `/ralp set min-length <N>` | admin | Minimum password length |
+| `/ralp set language <lang>` | admin | Message language (`en ru de es fr pt tr it ko ja zh pl`) |
+| `/ralp reload` | admin | Reload config from `config/ralp/config.json` |
 
 ## Configuration
 
@@ -75,10 +81,12 @@ Fabric build.
 | `ralp.login` | allow |
 | `ralp.changepassword` | allow |
 
-Op-only commands (`/unreg`, `/ralp ...`) are gated by permission level 4. The three nodes above are
-resolved through the Fabric Permissions API, so any permission provider (for example LuckPerms) works
-out of the box. **If no provider is installed the API returns `DEFAULT`, which RaLP treats as "allowed"**,
-i.e. all players may register/log in.
+Op-only commands (`/unreg`, `/ralp ...`) require the **admin** command permission level: `level 4` on
+Forge 1.20.1 and NeoForge 1.21.1, `LEVEL_ADMINS` on NeoForge 26.1.2. The three nodes above are resolved
+through the Fabric Permissions API on the Fabric build, so any permission provider (for example
+LuckPerms) works out of the box. **If no provider is installed the API returns `DEFAULT`, which RaLP
+treats as "allowed"**, i.e. all players may register/log in. The NeoForge builds have no such nodes;
+`/register`, `/login` and `/changepassword` are open to everyone.
 
 ## Porting notes (Forge 1.20.1 -> NeoForge 1.21.1 -> Fabric 1.21.1)
 
@@ -92,6 +100,21 @@ i.e. all players may register/log in.
 - `net.minecraftforge.common.FMLPaths.CONFIGDIR` -> `FabricLoader.getInstance().getConfigDir()`
 - Mod metadata moved from `META-INF/neoforge.mods.toml` to `fabric.mod.json` (+ `ralp.mixins.json`)
 - Loom remaps the mixin references to intermediary at build time, so no refmap file is shipped
+
+## Porting notes (NeoForge 1.21.1 -> NeoForge 26.1.2)
+
+- `CommandSourceStack#hasPermission(int)` is gone. The permission level became a `PermissionCheck`, so
+  `/unreg` and `/ralp` use `.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))`. Old level 4
+  (`ADMINS`) maps to `LEVEL_ADMINS` (id 3); the new id 4 is `OWNERS`.
+- `ServerPlayer#serverLevel()` was removed; `level()` on a `ServerPlayer` already returns `ServerLevel`.
+- `ServerPlayer#teleportTo` takes `(ServerLevel, double, double, double, Set<Relative>, float, float, boolean)`.
+- `PlayerEvent#getEntity()` is now inherited from `LivingEvent` and returns `LivingEntity`, so both
+  handlers narrow with `instanceof ServerPlayer`. `PlayerTickEvent.Pre` is unchanged otherwise.
+- `GameProfile#getName()` became a record accessor, `name()` (authlib `7.0.63`).
+- `pack.mcmeta` declares `min_format` / `max_format`: from data pack format 82 the single `pack_format`
+  field is rejected unless the pack targets a pre-82 version.
+- The `@Mod` constructor receives the mod event bus (`IEventBus`); game events stay on `NeoForge.EVENT_BUS`.
+- Toolchain moved to Java 25, Gradle to 9.5.1, moddev plugin to 2.0.151.
 
 ## License
 

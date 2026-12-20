@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[3,)"
+license="GPL-3.0"
+issueTrackerURL="https://github.com/INORACLE/RaLP/issues"
+
+[[mods]]
+modId="ralp"
+version="${version}"
+displayName="RaLP"
+displayURL="https://modrinth.com/plugin/ralp/"
+authors="Hantu, platonicetornado"
+description='''RaLP - registration and login authorization for Minecraft servers. Ported to NeoForge 26.1.2.'''
+
+[[dependencies.ralp]]
+modId="neoforge"
+type="required"
+versionRange="[26.1.2,26.2)"
+ordering="NONE"
+side="SERVER"
+
+[[dependencies.ralp]]
+modId="minecraft"
+type="required"
+versionRange="[26.1.2,26.2)"
+ordering="NONE"
+side="SERVER"

@@ -1,0 +1,19 @@
+# Gradle
+build/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+out/
+
+# Minecraft
+run/
+
+# OS
+.DS_Store
+Thumbs.db
